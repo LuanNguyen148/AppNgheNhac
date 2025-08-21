@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect } from "react";
+import React, { createContext, useState, useEffect, useRef } from "react";
 import { Audio } from "expo-av";
 import { Alert } from "react-native";
 
@@ -10,10 +10,12 @@ export function MusicProvider({ children }) {
   const [songs, setSongs] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [position, setPosition] = useState(0);
+
+  const positionRef = useRef(0); // ✅ lưu vị trí bằng ref
+  const [position, setPosition] = useState(0); // state chỉ để UI đọc
   const [duration, setDuration] = useState(0);
 
-  const [repeatMode, setRepeatMode] = useState("off"); // "off" | "all" | "one"
+  const [repeatMode, setRepeatMode] = useState("off");
   const [shuffle, setShuffle] = useState(false);
 
   // Load và phát nhạc
@@ -40,7 +42,7 @@ export function MusicProvider({ children }) {
 
       newSound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded) {
-          setPosition(status.positionMillis);
+          positionRef.current = status.positionMillis; // ✅ chỉ cập nhật ref
           setDuration(status.durationMillis || 0);
           setIsPlaying(status.isPlaying);
 
@@ -76,6 +78,8 @@ export function MusicProvider({ children }) {
     const status = await sound.getStatusAsync();
     if (status.isLoaded) {
       await sound.setPositionAsync(value);
+      positionRef.current = value; // cập nhật luôn ref
+      setPosition(value); // cập nhật ngay UI
     }
   }
 
@@ -122,7 +126,7 @@ export function MusicProvider({ children }) {
     loadAndPlay(songs[prevIndex], prevIndex, songs);
   }
 
-  // 👉 Hàm reset player khi logout
+  // 👉 Reset player khi logout
   function resetPlayer() {
     if (sound) {
       sound.stopAsync();
@@ -132,6 +136,7 @@ export function MusicProvider({ children }) {
     setCurrentSong(null);
     setCurrentIndex(-1);
     setIsPlaying(false);
+    positionRef.current = 0;
     setPosition(0);
     setDuration(0);
   }
@@ -145,6 +150,14 @@ export function MusicProvider({ children }) {
         }
       : undefined;
   }, [sound]);
+
+  // ✅ Interval nhẹ để update UI từ ref (mượt hơn)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPosition(positionRef.current);
+    }, 500); // update mỗi 0.5s (có thể chỉnh 200ms nếu muốn mượt hơn)
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <MusicContext.Provider
@@ -164,7 +177,7 @@ export function MusicProvider({ children }) {
         handlePrev,
         setRepeatMode,
         setShuffle,
-        resetPlayer, // ✅ export ra để ProfileScreen dùng
+        resetPlayer,
       }}
     >
       {children}

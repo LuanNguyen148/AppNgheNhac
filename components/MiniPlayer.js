@@ -9,16 +9,19 @@ export default function MiniPlayer({ navigation }) {
     currentSong,
     isPlaying,
     togglePlayPause,
-    position,
     duration,
     handleNext,
     handlePrev,
     seekTo,
+    position, // ✅ lấy trực tiếp từ context
   } = useContext(MusicContext);
 
   if (!currentSong) return null;
 
+  const positionUI = position; // ✅ dùng trực tiếp
+
   function formatTime(ms) {
+    if (!ms || isNaN(ms)) return "0:00";
     const totalSec = Math.floor(ms / 1000);
     const minutes = Math.floor(totalSec / 60);
     const seconds = totalSec % 60;
@@ -29,7 +32,7 @@ export default function MiniPlayer({ navigation }) {
     <TouchableOpacity
       style={styles.container}
       activeOpacity={0.9}
-      onPress={() => navigation.navigate("Player")} // 👈 bấm cả MiniPlayer đều vào Player
+      onPress={() => navigation.navigate("Player")}
     >
       {/* Ảnh bìa */}
       <Image source={{ uri: currentSong.cover }} style={styles.cover} />
@@ -47,7 +50,7 @@ export default function MiniPlayer({ navigation }) {
           style={{ width: "100%", height: 20 }}
           minimumValue={0}
           maximumValue={duration}
-          value={position}
+          value={positionUI}
           minimumTrackTintColor="#1DB954"
           maximumTrackTintColor="#ccc"
           thumbTintColor="#1DB954"
@@ -55,7 +58,7 @@ export default function MiniPlayer({ navigation }) {
         />
 
         <View style={styles.timeRow}>
-          <Text style={styles.timeText}>{formatTime(position)}</Text>
+          <Text style={styles.timeText}>{formatTime(positionUI)}</Text>
           <Text style={styles.timeText}>{formatTime(duration)}</Text>
         </View>
       </View>

@@ -78,7 +78,8 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.header}> Khám phá nhạc mới</Text>
+     <Text style={styles.header}>Khám phá nhạc mới</Text>   // ❌ bỏ khoảng trắng thừa
+
       <FlatList
         data={songs}
         keyExtractor={(item) => item._id}

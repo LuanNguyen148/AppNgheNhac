@@ -1,79 +1,49 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
   TextInput,
-  Button,
+  TouchableOpacity,
   StyleSheet,
   Alert,
-  Image,
-  TouchableOpacity,
+  ImageBackground,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as ImagePicker from "expo-image-picker";
-import { Picker } from "@react-native-picker/picker";
+import { Ionicons } from "@expo/vector-icons";
 
-export default function EditProfileScreen({ navigation }) {
-  const [name, setName] = useState("");
-  const [gender, setGender] = useState("Khác");
-  const [avatar, setAvatar] = useState(null);
+export default function ChangePasswordScreen({ navigation }) {
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [show, setShow] = useState({ old: false, new: false, confirm: false });
 
-  useEffect(() => {
-    async function loadUser() {
-      const token = await AsyncStorage.getItem("token");
-      const res = await fetch("http://10.0.0.33:5000/api/auth/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      setName(data.name || "");
-      setGender(data.gender || "Khác");
-
-      // Lấy avatar trong AsyncStorage trước
-      const localAvatar = await AsyncStorage.getItem("avatarUri");
-      setAvatar(localAvatar || data.avatar || null);
+  async function handleChangePassword() {
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      Alert.alert("Lỗi", "Vui lòng nhập đầy đủ thông tin");
+      return;
     }
-    loadUser();
-  }, []);
-
-  // 📌 Chọn ảnh từ thư viện
-  async function pickImage() {
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-
-    if (!result.canceled) {
-      setAvatar(result.assets[0].uri);
+    if (newPassword !== confirmPassword) {
+      Alert.alert("Lỗi", "Mật khẩu xác nhận không khớp");
+      return;
     }
-  }
 
-  async function updateProfile() {
     try {
       const token = await AsyncStorage.getItem("token");
-
-      // Gửi name + gender lên server
-      const res = await fetch("http://10.0.0.33:5000/api/user/update", {
+      const res = await fetch("http://10.0.0.33:5000/api/user/change-password", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ name, gender }),
+        body: JSON.stringify({ oldPassword, newPassword }),
       });
 
       const data = await res.json();
       if (res.ok) {
-        // ✅ Lưu avatar local
-        if (avatar) {
-          await AsyncStorage.setItem("avatarUri", avatar);
-        }
-
-        Alert.alert("✅ Thành công", "Cập nhật thông tin thành công");
+        Alert.alert("✅ Thành công", "Đổi mật khẩu thành công");
         navigation.goBack();
       } else {
-        Alert.alert("❌ Lỗi", data.msg || "Không thể cập nhật");
+        Alert.alert("❌ Lỗi", data.msg || "Không thể đổi mật khẩu");
       }
     } catch (err) {
       Alert.alert("❌ Lỗi", err.message);
@@ -81,68 +51,105 @@ export default function EditProfileScreen({ navigation }) {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>✏️ Chỉnh sửa thông tin</Text>
+    <ImageBackground
+      source={{ uri: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4" }}
+      style={styles.background}
+      blurRadius={3}
+    >
+      <View style={styles.overlay}>
+        {/* ✅ Text bọc đúng */}
+        <Text style={styles.title}>🔒 Đổi mật khẩu</Text>
 
-      {/* Avatar */}
-      <TouchableOpacity onPress={pickImage}>
-        <Image
-          source={{
-            uri: avatar || "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
-          }}
-          style={styles.avatar}
-        />
-        <Text style={styles.changeAvatar}>Đổi ảnh đại diện</Text>
-      </TouchableOpacity>
+        {/* Mật khẩu cũ */}
+        <View style={styles.inputContainer}>
+          <Ionicons name="lock-closed-outline" size={20} color="#666" style={styles.icon} />
+          <TextInput
+            style={styles.inputField}
+            placeholder="Mật khẩu cũ"
+            value={oldPassword}
+            onChangeText={setOldPassword}
+            secureTextEntry={!show.old}
+            placeholderTextColor="#aaa"
+          />
+          <TouchableOpacity onPress={() => setShow({ ...show, old: !show.old })}>
+            <Ionicons name={show.old ? "eye-off" : "eye"} size={22} color="#333" />
+          </TouchableOpacity>
+        </View>
 
-      {/* Tên */}
-      <TextInput
-        style={styles.input}
-        placeholder="Tên"
-        value={name}
-        onChangeText={setName}
-      />
+        {/* Mật khẩu mới */}
+        <View style={styles.inputContainer}>
+          <Ionicons name="key-outline" size={20} color="#666" style={styles.icon} />
+          <TextInput
+            style={styles.inputField}
+            placeholder="Mật khẩu mới"
+            value={newPassword}
+            onChangeText={setNewPassword}
+            secureTextEntry={!show.new}
+            placeholderTextColor="#aaa"
+          />
+          <TouchableOpacity onPress={() => setShow({ ...show, new: !show.new })}>
+            <Ionicons name={show.new ? "eye-off" : "eye"} size={22} color="#333" />
+          </TouchableOpacity>
+        </View>
 
-      {/* Giới tính */}
-      <Picker
-        selectedValue={gender}
-        style={styles.picker}
-        onValueChange={(itemValue) => setGender(itemValue)}
-      >
-        <Picker.Item label="Nam" value="Nam" />
-        <Picker.Item label="Nữ" value="Nữ" />
-        <Picker.Item label="Khác" value="Khác" />
-      </Picker>
+        {/* Xác nhận mật khẩu mới */}
+        <View style={styles.inputContainer}>
+          <Ionicons name="checkmark-done-outline" size={20} color="#666" style={styles.icon} />
+          <TextInput
+            style={styles.inputField}
+            placeholder="Xác nhận mật khẩu mới"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry={!show.confirm}
+            placeholderTextColor="#aaa"
+          />
+          <TouchableOpacity onPress={() => setShow({ ...show, confirm: !show.confirm })}>
+            <Ionicons name={show.confirm ? "eye-off" : "eye"} size={22} color="#333" />
+          </TouchableOpacity>
+        </View>
 
-      <Button title="Cập nhật" onPress={updateProfile} />
-    </View>
+        <TouchableOpacity style={styles.button} onPress={handleChangePassword}>
+          <Text style={styles.buttonText}>Cập nhật</Text>
+        </TouchableOpacity>
+      </View>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: "#fff" },
-  title: { fontSize: 20, fontWeight: "bold", marginBottom: 20 },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 10,
-    marginVertical: 10,
-    borderRadius: 5,
+  background: { flex: 1, justifyContent: "center" },
+  overlay: {
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    margin: 20,
+    borderRadius: 15,
+    padding: 20,
+    elevation: 5,
   },
-  picker: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    marginVertical: 10,
-  },
-  avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    alignSelf: "center",
-  },
-  changeAvatar: {
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
     textAlign: "center",
-    color: "#1DB954",
-    marginTop: 5,
+    marginBottom: 25,
+    color: "#E53935",
   },
+  inputContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 8,
+    marginBottom: 15,
+    paddingHorizontal: 10,
+    backgroundColor: "#fff",
+  },
+  icon: { marginRight: 8 },
+  inputField: { flex: 1, paddingVertical: 10 },
+  button: {
+    backgroundColor: "#E53935",
+    padding: 15,
+    borderRadius: 8,
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  buttonText: { color: "#fff", fontSize: 16, fontWeight: "bold" },
 });

@@ -50,10 +50,11 @@ export default function LoginScreen({ navigation, setIsLoggedIn, setRole }) {
         uri: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4",
       }}
       style={styles.background}
-      blurRadius={3} // 👈 làm mờ nền
+      blurRadius={3}
     >
       <View style={styles.overlay}>
-        <Text style={styles.title}> Đăng Nhập</Text>
+        {/* ✅ bỏ khoảng trắng thừa */}
+        <Text style={styles.title}>Đăng Nhập</Text>
 
         {/* Email */}
         <View style={styles.inputContainer}>
@@ -106,10 +107,7 @@ export default function LoginScreen({ navigation, setIsLoggedIn, setRole }) {
 }
 
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-    justifyContent: "center",
-  },
+  background: { flex: 1, justifyContent: "center" },
   overlay: {
     backgroundColor: "rgba(255, 255, 255, 0.85)",
     margin: 20,
@@ -134,16 +132,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     backgroundColor: "#fff",
   },
-  icon: {
-    marginRight: 8,
-  },
-  inputField: {
-    flex: 1,
-    paddingVertical: 10,
-  },
-  eyeBtn: {
-    padding: 5,
-  },
+  icon: { marginRight: 8 },
+  inputField: { flex: 1, paddingVertical: 10 },
+  eyeBtn: { padding: 5 },
   button: {
     backgroundColor: "#1DB954",
     padding: 15,
@@ -151,14 +142,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 10,
   },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  link: {
-    color: "#007bff",
-    textAlign: "center",
-    marginTop: 10,
-  },
+  buttonText: { color: "#fff", fontSize: 16, fontWeight: "bold" },
+  link: { color: "#007bff", textAlign: "center", marginTop: 10 },
 });
